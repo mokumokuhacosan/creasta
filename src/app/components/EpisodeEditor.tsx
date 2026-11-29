@@ -1,0 +1,243 @@
+"use client";
+
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type SubmitEvent,
+} from "react";
+
+export type EpisodeEditorInitialData = {
+  id?: string;
+  episodeNumber: number;
+  title: string;
+  content: string;
+};
+
+type EpisodeEditorProps = {
+  novelTitle: string;
+  initialData: EpisodeEditorInitialData;
+  isSaving?: boolean;
+  errorMessage?: string;
+  successMessage?: string;
+  onSave: (data: {
+    episodeNumber: number;
+    title: string;
+    content: string;
+  }) => void;
+  onChangeDraft?: (data: {
+    episodeNumber: number;
+    title: string;
+    content: string;
+  }) => void;
+};
+
+function calcMetrics(text: string) {
+  const normalized = text.replace(/\r\n/g, "\n");
+  const wordCount = normalized.replace(/\s+/g, "").length;
+
+  let dialogueChars = 0;
+  const matches = normalized.matchAll(/「([^」]*)」/g);
+  for (const match of matches) {
+    dialogueChars += (match[1] ?? "").replace(/\s+/g, "").length;
+  }
+
+  const dialogueRatio =
+    wordCount > 0 ? Math.min(100, (dialogueChars / wordCount) * 100) : 0;
+
+  return { wordCount, dialogueRatio };
+}
+
+export function EpisodeEditor({
+  novelTitle,
+  initialData,
+  isSaving = false,
+  errorMessage,
+  successMessage,
+  onSave,
+  onChangeDraft,
+}: EpisodeEditorProps) {
+  const [episodeNumber, setEpisodeNumber] = useState<number>(
+    initialData.episodeNumber
+  );
+  const [title, setTitle] = useState<string>(initialData.title);
+  const [content, setContent] = useState<string>(initialData.content);
+
+  const metrics = useMemo(() => calcMetrics(content), [content]);
+  const titleTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useLayoutEffect(() => {
+    const el = titleTextareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [title]);
+
+  const notifyDraft = (
+    nextEpisodeNumber: number,
+    nextTitle: string,
+    nextContent: string
+  ) => {
+    onChangeDraft?.({
+      episodeNumber: nextEpisodeNumber,
+      title: nextTitle,
+      content: nextContent,
+    });
+  };
+
+  const handleEpisodeNumberChange = (value: string) => {
+    const parsed = Number.parseInt(value, 10);
+    const nextNum = Number.isNaN(parsed) ? 1 : parsed;
+    setEpisodeNumber(nextNum);
+    notifyDraft(nextNum, title, content);
+  };
+
+  const handleTitleChange = (value: string) => {
+    setTitle(value);
+    notifyDraft(episodeNumber, value, content);
+  };
+
+  const handleContentChange = (value: string) => {
+    setContent(value);
+    notifyDraft(episodeNumber, title, value);
+  };
+
+  const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    onSave({
+      episodeNumber,
+      title,
+      content,
+    });
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="min-w-0 space-y-4 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
+        <div className="min-w-0">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            {novelTitle}
+          </p>
+          <p className="mt-0.5 min-w-0 break-words [overflow-wrap:anywhere] text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+            {initialData.id ? "既存エピソードを編集" : "新規エピソードを作成"}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-4 text-xs text-zinc-600 dark:text-zinc-400">
+          <span>
+            本文:{" "}
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
+              {metrics.wordCount.toLocaleString()}
+            </strong>
+            字
+          </span>
+          <span>
+            セリフ比率:{" "}
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
+              {metrics.dialogueRatio.toFixed(1)}%
+            </strong>
+          </span>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-[120px_minmax(0,1fr)]">
+        <div className="min-w-0">
+          <label
+            htmlFor="episode-number"
+            className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+          >
+            話数
+          </label>
+          <input
+            id="episode-number"
+            name="episodeNumber"
+            type="number"
+            min={1}
+            step={1}
+            required
+            value={episodeNumber}
+            onChange={(e) => handleEpisodeNumberChange(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+          />
+        </div>
+
+        <div className="min-w-0">
+          <label
+            htmlFor="episode-title"
+            className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+          >
+            エピソードタイトル
+          </label>
+          <textarea
+            ref={titleTextareaRef}
+            id="episode-title"
+            name="title"
+            rows={1}
+            required
+            value={title}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+              }
+            }}
+            onChange={(e) => {
+              const cleaned = e.target.value.replace(/\r?\n/g, "");
+              handleTitleChange(cleaned);
+            }}
+            style={{
+              overflowWrap: "anywhere",
+              wordBreak: "break-all",
+              whiteSpace: "pre-wrap",
+            }}
+            placeholder="例：雨の日の待ち合わせ"
+            className="mt-1 w-full max-w-full min-w-0 resize-none overflow-hidden rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm leading-relaxed text-zinc-900 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+          />
+        </div>
+      </div>
+
+      <div className="min-w-0">
+        <label
+          htmlFor="episode-content"
+          className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+        >
+          本文
+        </label>
+        <textarea
+          id="episode-content"
+          name="content"
+          rows={14}
+          value={content}
+          onChange={(e) => handleContentChange(e.target.value)}
+          placeholder="ここに本文を入力してください。「」で囲むとセリフ比率の集計対象になります。"
+          className="mt-1 w-full resize-y rounded-lg border border-zinc-300 bg-white p-3 text-sm leading-relaxed text-zinc-900 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+        />
+      </div>
+
+      {errorMessage && (
+        <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-950/50 dark:text-red-300">
+          {errorMessage}
+        </p>
+      )}
+
+      {successMessage && (
+        <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+          {successMessage}
+        </p>
+      )}
+
+      <div className="flex items-center justify-end gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+        <button
+          type="submit"
+          disabled={isSaving}
+          className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isSaving ? "保存中..." : "エピソードを保存"}
+        </button>
+      </div>
+    </form>
+  );
+}

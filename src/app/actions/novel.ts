@@ -1,0 +1,96 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/prisma";
+
+export type CreateNovelState = {
+  error?: string;
+  success?: boolean;
+};
+
+export type DeleteNovelState = {
+  error?: string;
+  success?: boolean;
+};
+
+export async function deleteNovel(
+  _prevState: DeleteNovelState,
+  formData: FormData
+): Promise<DeleteNovelState> {
+  const rawId = formData.get("id");
+  const id = typeof rawId === "string" ? rawId.trim() : "";
+
+  if (!id) {
+    return { error: "削除対象の作品IDが見つかりません。" };
+  }
+
+  try {
+    await prisma.novel.delete({
+      where: { id },
+    });
+
+    revalidatePath("/");
+    return { error: undefined, success: true };
+  } catch (err) {
+    console.error("Failed to delete novel:", err);
+    return {
+      error: "作品の削除中にエラーが発生しました。時間をおいて再度お試しください。",
+    };
+  }
+}
+
+export async function createNovel(
+  _prevState: CreateNovelState,
+  formData: FormData
+): Promise<CreateNovelState> {
+  const rawTitle = formData.get("title");
+  const rawSynopsis = formData.get("synopsis");
+  const rawTargetWordCount = formData.get("targetWordCount");
+
+  const title = typeof rawTitle === "string" ? rawTitle.trim() : "";
+  const synopsis = typeof rawSynopsis === "string" ? rawSynopsis.trim() : "";
+  const targetStr =
+    typeof rawTargetWordCount === "string" ? rawTargetWordCount.trim() : "";
+
+  if (!title) {
+    return { error: "作品タイトルを入力してください。" };
+  }
+
+  if (title.length > 120) {
+    return { error: "作品タイトルは120文字以内で入力してください。" };
+  }
+
+  if (!targetStr) {
+    return { error: "目標文字数を入力してください。" };
+  }
+
+  const parsedTarget = Number(targetStr);
+
+  if (
+    !Number.isInteger(parsedTarget) ||
+    parsedTarget < 1000 ||
+    parsedTarget > 5000000
+  ) {
+    return {
+      error: "目標文字数は1,000〜5,000,000の整数で指定してください。",
+    };
+  }
+
+  try {
+    await prisma.novel.create({
+      data: {
+        title,
+        synopsis: synopsis.length > 0 ? synopsis : null,
+        targetWordCount: parsedTarget,
+      },
+    });
+
+    revalidatePath("/");
+    return { error: undefined, success: true };
+  } catch (err) {
+    console.error("Failed to create novel:", err);
+    return {
+      error: "作品の保存中にエラーが発生しました。時間をおいて再度お試しください。",
+    };
+  }
+}
