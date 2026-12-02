@@ -37,6 +37,7 @@ async function NovelContent({ params }: NovelPageProps) {
       <NovelWorkspace
         novelId={novel.id}
         novelTitle={novel.title}
+        novelSynopsis={novel.synopsis}
         episodes={novel.episodes}
       />
     </>

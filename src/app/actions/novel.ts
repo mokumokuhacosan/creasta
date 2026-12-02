@@ -13,6 +13,16 @@ export type DeleteNovelState = {
   success?: boolean;
 };
 
+export type UpdateNovelSynopsisInput = {
+  id: string;
+  synopsis: string;
+};
+
+export type UpdateNovelSynopsisResult = {
+  error?: string;
+  synopsis?: string | null;
+};
+
 export async function deleteNovel(
   _prevState: DeleteNovelState,
   formData: FormData
@@ -91,6 +101,37 @@ export async function createNovel(
     console.error("Failed to create novel:", err);
     return {
       error: "作品の保存中にエラーが発生しました。時間をおいて再度お試しください。",
+    };
+  }
+}
+
+export async function updateNovelSynopsis(
+  input: UpdateNovelSynopsisInput
+): Promise<UpdateNovelSynopsisResult> {
+  const id = input.id.trim();
+  const synopsis = input.synopsis.trim();
+
+  if (!id) {
+    return { error: "更新対象の作品IDが見つかりません。" };
+  }
+
+  try {
+    const updated = await prisma.novel.update({
+      where: { id },
+      data: {
+        synopsis: synopsis.length > 0 ? synopsis : null,
+      },
+      select: { synopsis: true },
+    });
+
+    revalidatePath(`/novels/${id}`);
+    revalidatePath("/");
+
+    return { synopsis: updated.synopsis };
+  } catch (err) {
+    console.error("Failed to update novel synopsis:", err);
+    return {
+      error: "あらすじの保存中にエラーが発生しました。時間をおいて再度お試しください。",
     };
   }
 }

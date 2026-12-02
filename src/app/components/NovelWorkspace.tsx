@@ -4,8 +4,10 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { deleteEpisode, saveEpisode } from "@/app/actions/episode";
+import { updateNovelSynopsis } from "@/app/actions/novel";
 import { DeleteConfirmModal } from "./DeleteConfirmModal";
 import { EpisodeEditor, type EpisodeEditorInitialData } from "./EpisodeEditor";
+import { SynopsisPanel } from "@/app/components/SynopsisPanel";
 
 export type EpisodeSummary = {
   id: string;
@@ -19,6 +21,7 @@ export type EpisodeSummary = {
 type NovelWorkspaceProps = {
   novelId: string;
   novelTitle: string;
+  novelSynopsis?:string | null;
   episodes: EpisodeSummary[];
 };
 
@@ -28,10 +31,13 @@ type DraftValues = {
   content: string;
 };
 
+
+
 export function NovelWorkspace({
   novelId,
   novelTitle,
   episodes,
+  novelSynopsis,
 }: NovelWorkspaceProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -206,7 +212,15 @@ export function NovelWorkspace({
         </Link>
       </div>
 
+      <div className="min-w-0 flex-1 space-y-4">
+        <SynopsisPanel
+          novelId={novelId}
+          initialSynopsis={novelSynopsis}
+        />
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+
         <aside className="flex min-w-0 flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
@@ -223,7 +237,7 @@ export function NovelWorkspace({
 
           {episodes.length === 0 ? (
             <p className="py-6 text-center text-xs text-zinc-500 dark:text-zinc-400">
-              まだエピソードがありません。右のエディタから第1話を書いて保存しましょう。
+              まだエピソードがありません。
             </p>
           ) : (
             <ul className="flex flex-col gap-1.5">

@@ -2,8 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-// 既存の集計関数がある場合はインポートしてください
-// import { calculateEpisodeMetrics } from "@/lib/episodeMetrics";
 
 export type SaveEpisodeInput = {
   id?: string;
