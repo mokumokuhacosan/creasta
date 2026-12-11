@@ -5,8 +5,12 @@ import {
   useMemo,
   useRef,
   useState,
+  useEffect,
   type SubmitEvent,
 } from "react";
+
+import { loadSettings, saveSettings, 
+        DEFAULT_SETTINGS, FontSetting } from "@/lib/setting"; 
 
 export type EpisodeEditorInitialData = {
   id?: string;
@@ -49,6 +53,10 @@ function calcMetrics(text: string) {
   return { wordCount, dialogueRatio };
 }
 
+const SMALL = 14;
+const MIDDLE = 16;
+const BIG = 20;
+
 export function EpisodeEditor({
   novelTitle,
   initialData,
@@ -63,6 +71,7 @@ export function EpisodeEditor({
   );
   const [title, setTitle] = useState<string>(initialData.title);
   const [content, setContent] = useState<string>(initialData.content);
+  const [settings,setSettings] = useState<FontSetting>(DEFAULT_SETTINGS);
 
   const metrics = useMemo(() => calcMetrics(content), [content]);
   const titleTextareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -73,6 +82,11 @@ export function EpisodeEditor({
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, [title]);
+
+  useEffect(() => {
+    setSettings(loadSettings());
+
+  },[]);
 
   const notifyDraft = (
     nextEpisodeNumber: number,
@@ -110,6 +124,12 @@ export function EpisodeEditor({
       title,
       content,
     });
+  };
+
+  const handleFontSizeChange = (value: number) => {
+    const nextSetting: FontSetting = {...settings, fontSize:value};
+    setSettings(nextSetting);
+    saveSettings(nextSetting);
   };
 
   return (
@@ -199,23 +219,59 @@ export function EpisodeEditor({
         </div>
       </div>
 
-      <div className="min-w-0">
-        <label
-          htmlFor="episode-content"
-          className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
-        >
-          本文
-        </label>
+      <div className="flex items-center justify-between">
+  <label
+    htmlFor="episode-content"
+    className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+  >
+    本文
+  </label>
+  <div className="flex gap-1">
+    <button
+      type="button"
+      onClick={() => handleFontSizeChange(SMALL)}
+      className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+        settings.fontSize === SMALL
+          ? "bg-indigo-600 text-white"
+          : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+      }`}
+    >
+      小
+    </button>
+    <button
+      type="button"
+      onClick={() => handleFontSizeChange(MIDDLE)}
+      className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+        settings.fontSize === MIDDLE
+          ? "bg-indigo-600 text-white"
+          : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+      }`}
+    >
+      中
+    </button>
+    <button
+      type="button"
+      onClick={() => handleFontSizeChange(BIG)}
+      className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+        settings.fontSize === BIG
+          ? "bg-indigo-600 text-white"
+          : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+      }`}
+    >
+      大
+    </button>
+  </div>
+</div>
         <textarea
           id="episode-content"
           name="content"
           rows={14}
           value={content}
+          style={{ fontSize: settings.fontSize }}
           onChange={(e) => handleContentChange(e.target.value)}
           placeholder="ここに本文を入力してください。「」で囲むとセリフ比率の集計対象になります。"
-          className="mt-1 w-full resize-y rounded-lg border border-zinc-300 bg-white p-3 text-sm leading-relaxed text-zinc-900 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+          className="mt-1 w-full resize-y rounded-lg border border-zinc-300 bg-white p-3 leading-relaxed text-zinc-900 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
         />
-      </div>
 
       {errorMessage && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-950/50 dark:text-red-300">
