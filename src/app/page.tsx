@@ -1,6 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { NovelCreateForm } from "./components/NovelCreateForm";
 import { NovelList } from "./components/NovelList";
+import { ThemeSetting } from "./components/ThemeSetting";
+
+export const instant = false;
 
 export default async function HomePage() {
   const novels = await prisma.novel.findMany({
@@ -23,8 +26,11 @@ export default async function HomePage() {
             小説執筆・構想支援ワークスペース
           </p>
         </div>
-        <div className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-          登録作品数: {novels.length}件
+        <div className="flex flex-col items-end gap-2">
+          <div className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+            登録作品数: {novels.length}件
+          </div>
+          <ThemeSetting />
         </div>
       </header>
 

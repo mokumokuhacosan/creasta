@@ -1,7 +1,10 @@
 export type PresetName = "standard" | "night" | "manuscript";
+export type ThemeName = "light" | "dark" | "system";
+
 export type FontSetting = {
-    fontSize: number;
-    preset: PresetName;
+  fontSize: number;
+  preset: PresetName;
+  theme: ThemeName;
 };
 export type LayoutPreset = {
   label: string;
@@ -13,7 +16,7 @@ export type LayoutPreset = {
 };
 
 const SETTINGS_KEY: string = "creasta-settings";
-export const DEFAULT_SETTINGS: FontSetting = { fontSize: 16, preset: "standard" };
+export const DEFAULT_SETTINGS: FontSetting = { fontSize: 16, preset: "standard", theme: "system" };
 export const LAYOUT_PRESETS: Record<PresetName, LayoutPreset> = {
   standard: {
     label: "標準",
@@ -59,4 +62,13 @@ export function loadSettings(): FontSetting {
 export function saveSettings(saveData: FontSetting): void {
     const saveRawData = JSON.stringify(saveData);
     localStorage.setItem(SETTINGS_KEY,saveRawData);
+}
+
+export function applyTheme(theme: ThemeName): void {
+  const prefersDark = window.matchMedia(
+    "(prefers-color-scheme: dark)"
+  ).matches;
+  const isDark = theme === "dark" || (theme === "system" && prefersDark);
+  document.documentElement.classList.toggle("dark", isDark);
+  document.documentElement.style.colorScheme = isDark ? "dark" : "light";
 }
