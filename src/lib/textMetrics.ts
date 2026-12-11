@@ -5,7 +5,7 @@ export type EpisodeMetrics = {
 };
 
 export function calculateEpisodeMetrics(content: string): EpisodeMetrics {
-    const normalized = content.replace(/\r\n/g, "/n");
+    const normalized = content.replace(/\r\n/g, "\n");
     const textWithoutNewlines = normalized.replace(/\n/g,"");
     const wordCount = [...textWithoutNewlines].length;
 
@@ -25,8 +25,8 @@ export function calculateEpisodeMetrics(content: string): EpisodeMetrics {
         dialogueCharCount += [...inner].length;
     }
 
-    const rawRadio = (dialogueCharCount / wordCount) * 100;
-    const dialogueRatio = Math.round(rawRadio * 10) / 19;
+    const rawRatio = (dialogueCharCount / wordCount) * 100;
+    const dialogueRatio = Math.round(rawRatio * 10) / 10;
 
     return {
         wordCount,
