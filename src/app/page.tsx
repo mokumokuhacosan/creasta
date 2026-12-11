@@ -1,11 +1,15 @@
+import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
 import { NovelCreateForm } from "./components/NovelCreateForm";
 import { NovelList } from "./components/NovelList";
 import { ThemeSetting } from "./components/ThemeSetting";
 
-export const instant = false;
+async function NovelCount() {
+  const count = await prisma.novel.count();
+  return <>登録作品数: {count}件</>;
+}
 
-export default async function HomePage() {
+async function NovelListSection() {
   const novels = await prisma.novel.findMany({
     orderBy: { updatedAt: "desc" },
     include: {
@@ -15,6 +19,27 @@ export default async function HomePage() {
     },
   });
 
+  return <NovelList novels={novels} />;
+}
+
+function NovelListSkeleton() {
+  return (
+    <div className="space-y-3" aria-hidden="true">
+      {[0, 1, 2].map((index) => (
+        <div
+          key={index}
+          className="animate-pulse rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
+        >
+          <div className="h-4 w-1/3 rounded bg-zinc-200 dark:bg-zinc-800" />
+          <div className="mt-3 h-3 w-2/3 rounded bg-zinc-100 dark:bg-zinc-800/70" />
+          <div className="mt-2 h-3 w-1/2 rounded bg-zinc-100 dark:bg-zinc-800/70" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function HomePage() {
   return (
     <main className="mx-auto w-full max-w-4xl px-6 py-10">
       <header className="mb-8 flex flex-wrap items-baseline justify-between gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800">
@@ -28,7 +53,9 @@ export default async function HomePage() {
         </div>
         <div className="flex flex-col items-end gap-2">
           <div className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-            登録作品数: {novels.length}件
+            <Suspense fallback={<>登録作品数: …</>}>
+              <NovelCount />
+            </Suspense>
           </div>
           <ThemeSetting />
         </div>
@@ -43,7 +70,9 @@ export default async function HomePage() {
           <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
             作品一覧
           </h2>
-          <NovelList novels={novels} />
+          <Suspense fallback={<NovelListSkeleton />}>
+            <NovelListSection />
+          </Suspense>
         </section>
       </div>
     </main>
