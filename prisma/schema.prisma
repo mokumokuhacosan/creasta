@@ -32,3 +32,14 @@ model Episode {
 
   @@unique([novelId, episodeNumber])
 }
+
+model SandaiEntry {
+  id              String   @id @default(cuid())
+  topics          String[]
+  durationMinutes Int
+  content         String   @db.Text
+  wordCount       Int      @default(0)
+  summary         String?  @db.Text
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
