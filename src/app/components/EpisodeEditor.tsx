@@ -9,8 +9,14 @@ import {
   type SubmitEvent,
 } from "react";
 
-import { loadSettings, saveSettings, 
-        DEFAULT_SETTINGS, FontSetting } from "@/lib/setting"; 
+import {
+  loadSettings,
+  saveSettings,
+  DEFAULT_SETTINGS,
+  LAYOUT_PRESETS,
+  type FontSetting,
+  type PresetName,
+} from "@/lib/setting";
 
 export type EpisodeEditorInitialData = {
   id?: string;
@@ -71,7 +77,7 @@ export function EpisodeEditor({
   );
   const [title, setTitle] = useState<string>(initialData.title);
   const [content, setContent] = useState<string>(initialData.content);
-  const [settings,setSettings] = useState<FontSetting>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<FontSetting>(DEFAULT_SETTINGS);
 
   const metrics = useMemo(() => calcMetrics(content), [content]);
   const titleTextareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -86,7 +92,7 @@ export function EpisodeEditor({
   useEffect(() => {
     setSettings(loadSettings());
 
-  },[]);
+  }, []);
 
   const notifyDraft = (
     nextEpisodeNumber: number,
@@ -127,10 +133,24 @@ export function EpisodeEditor({
   };
 
   const handleFontSizeChange = (value: number) => {
-    const nextSetting: FontSetting = {...settings, fontSize:value};
+    const nextSetting: FontSetting = { ...settings, fontSize: value };
     setSettings(nextSetting);
     saveSettings(nextSetting);
   };
+  const handlePresetChange = (preset: PresetName) => {
+    const nextSetting: FontSetting = { ...settings, preset };
+    setSettings(nextSetting);
+    saveSettings(nextSetting);
+  };
+
+  const layoutPreset = LAYOUT_PRESETS[settings.preset];
+  const presetButtonClassName = (preset: PresetName) =>
+    `px-2 py-1 text-xs transition-colors ${settings.preset === preset
+      ? "font-semibold text-zinc-900 underline underline-offset-4 dark:text-zinc-100"
+      : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+    }`;
+  const lineHeightPx = settings.fontSize * layoutPreset.lineHeight;
+  const isManuscript = settings.preset === "manuscript";
 
   return (
     <form
@@ -219,59 +239,98 @@ export function EpisodeEditor({
         </div>
       </div>
 
-      <div className="flex items-center justify-between">
-  <label
-    htmlFor="episode-content"
-    className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
-  >
-    本文
-  </label>
-  <div className="flex gap-1">
-    <button
-      type="button"
-      onClick={() => handleFontSizeChange(SMALL)}
-      className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-        settings.fontSize === SMALL
-          ? "bg-indigo-600 text-white"
-          : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
-      }`}
-    >
-      小
-    </button>
-    <button
-      type="button"
-      onClick={() => handleFontSizeChange(MIDDLE)}
-      className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-        settings.fontSize === MIDDLE
-          ? "bg-indigo-600 text-white"
-          : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
-      }`}
-    >
-      中
-    </button>
-    <button
-      type="button"
-      onClick={() => handleFontSizeChange(BIG)}
-      className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-        settings.fontSize === BIG
-          ? "bg-indigo-600 text-white"
-          : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
-      }`}
-    >
-      大
-    </button>
-  </div>
-</div>
-        <textarea
-          id="episode-content"
-          name="content"
-          rows={14}
-          value={content}
-          style={{ fontSize: settings.fontSize }}
-          onChange={(e) => handleContentChange(e.target.value)}
-          placeholder="ここに本文を入力してください。「」で囲むとセリフ比率の集計対象になります。"
-          className="mt-1 w-full resize-y rounded-lg border border-zinc-300 bg-white p-3 leading-relaxed text-zinc-900 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-        />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label
+          htmlFor="episode-content"
+          className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+        >
+          本文
+        </label>
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => handlePresetChange("standard")}
+              className={presetButtonClassName("standard")}
+            >
+              標準
+            </button>
+            <button
+              type="button"
+              onClick={() => handlePresetChange("night")}
+              className={presetButtonClassName("night")}
+            >
+              夜間
+            </button>
+            <button
+              type="button"
+              onClick={() => handlePresetChange("manuscript")}
+              className={presetButtonClassName("manuscript")}
+            >
+              原稿風
+            </button>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => handleFontSizeChange(SMALL)}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${settings.fontSize === SMALL
+                ? "bg-indigo-600 text-white"
+                : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                }`}
+            >
+              小
+            </button>
+            <button
+              type="button"
+              onClick={() => handleFontSizeChange(MIDDLE)}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${settings.fontSize === MIDDLE
+                ? "bg-indigo-600 text-white"
+                : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                }`}
+            >
+              中
+            </button>
+            <button
+              type="button"
+              onClick={() => handleFontSizeChange(BIG)}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${settings.fontSize === BIG
+                ? "bg-indigo-600 text-white"
+                : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                }`}
+            >
+              大
+            </button>
+          </div>
+        </div>
+      </div>
+      <textarea
+        id="episode-content"
+        name="content"
+        rows={14}
+        value={content}
+        style={{
+          fontSize: settings.fontSize,
+          backgroundColor: layoutPreset.backgroundColor,
+          color: layoutPreset.color,
+          fontFamily: layoutPreset.fontFamily,
+          lineHeight: layoutPreset.lineHeight,
+          letterSpacing: layoutPreset.letterSpacing,
+          backgroundImage: isManuscript
+            ? `repeating-linear-gradient(
+        transparent 0,
+        transparent ${lineHeightPx - 1}px,
+        rgba(120, 113, 108, 0.25) ${lineHeightPx - 1}px,
+        rgba(120, 113, 108, 0.25) ${lineHeightPx}px
+      )`
+            : undefined,
+          backgroundAttachment: "local",
+          backgroundPosition: "0 12px",
+        }}
+        onChange={(e) => handleContentChange(e.target.value)}
+        placeholder="ここに本文を入力してください。「」で囲むとセリフ比率の集計対象になります。"
+        className="mt-1 w-full resize-y rounded-lg border border-zinc-300 bg-white p-3 leading-relaxed text-zinc-900 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+      />
 
       {errorMessage && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-950/50 dark:text-red-300">
