@@ -46,7 +46,7 @@ async function NovelContent({ params }: NovelPageProps) {
 
 export default function NovelPage({ params }: NovelPageProps) {
   return (
-    <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-4 py-8">
+    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-6 px-4 py-8">
       <Suspense
         fallback={
           <div className="py-12 text-sm text-zinc-500 dark:text-zinc-400">

@@ -159,7 +159,7 @@ export function SynopsisPanel({
       )}
 
       {isOpen && (
-        <div className="mt-3 w-full max-w-full min-w-0 space-y-3 pl-5">
+        <div className="mt-3 w-full max-w-full min-w-0 space-y-3 pl-5 ">
           <textarea
             rows={4}
             value={synopsisDraft}
@@ -170,7 +170,7 @@ export function SynopsisPanel({
               setSynopsisDraft(e.target.value);
             }}
             placeholder="物語のテーマや導入、プロット・伏線アイデアなどをメモできます"
-            className="block w-full max-w-full min-w-0 cursor-text resize-y rounded-lg border border-zinc-300 bg-white p-3 text-sm leading-relaxed text-zinc-900 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+            className="block w-full max-w-full min-w-0 cursor-text resize-y rounded-lg border border-zinc-300 bg-white p-3 text-sm leading-relaxed text-zinc-900 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 break-all [overflow-wrap:anywhere]"
           />
 
           {error && (

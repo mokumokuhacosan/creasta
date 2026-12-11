@@ -13,7 +13,7 @@ export default async function HomePage() {
   });
 
   return (
-    <main className="mx-auto min-h-screen max-w-5xl px-4 py-10">
+    <main className="mx-auto w-full max-w-4xl px-6 py-10">
       <header className="mb-8 flex flex-wrap items-baseline justify-between gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
