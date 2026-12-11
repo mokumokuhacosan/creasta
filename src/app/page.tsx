@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
+import Link from "next/link";
 import { NovelCreateForm } from "./components/NovelCreateForm";
 import { NovelList } from "./components/NovelList";
 import { ThemeSetting } from "./components/ThemeSetting";
@@ -58,6 +59,12 @@ export default function HomePage() {
             </Suspense>
           </div>
           <ThemeSetting />
+          <Link
+            href="/sandai"
+            className="text-sm text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+          >
+            三題話タイマー
+          </Link>
         </div>
       </header>
 
