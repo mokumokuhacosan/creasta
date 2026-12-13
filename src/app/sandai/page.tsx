@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { SandaiTimer } from "../components/SandaiTimer";
-import { deleteSandaiEntry } from "../actions/sandai";
 import { SandaiDeleteButton } from "../components/SandaiDeleteButton";
 
 async function SandaiHistory() {
