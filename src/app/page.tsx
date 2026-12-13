@@ -52,19 +52,21 @@ export default function HomePage() {
             小説執筆・構想支援ワークスペース
           </p>
         </div>
-        <div className="flex flex-col items-end gap-2">
+        <div className="flex w-full flex-col items-end gap-2 sm:w-auto">
           <div className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
             <Suspense fallback={<>登録作品数: …</>}>
               <NovelCount />
             </Suspense>
           </div>
-          <ThemeSetting />
-          <Link
-            href="/sandai"
-            className="text-sm text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
-          >
-            三題話タイマー
-          </Link>
+          <div className="flex w-full items-center justify-between gap-4">
+            <ThemeSetting />
+            <Link
+              href="/sandai"
+              className="text-sm text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+            >
+              三題話
+            </Link>
+          </div>
         </div>
       </header>
 
