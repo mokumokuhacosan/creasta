@@ -1,36 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
-
-## Getting Started
-
-First, run the development server:
-
-```bash
+creasta
+小説を書くためのWebアプリです。作品と章を管理しながら、読み書きの表示を自分の好みに合わせて調整できます。制限時間内に三つのお題で書く「三題話タイマー」も備えています。
+できること
+作品の作成と一覧表示、あらすじの編集
+章の作成と本文の編集、文字数などの確認
+本文の文字サイズ変更（小・中・大）
+レイアウトプリセット（標準・夜間・原稿風）。原稿風では文字サイズに合わせた横線を表示
+アプリ全体のテーマ切り替え（ライト・ダーク・端末に合わせる）
+三題話タイマー
+お題の枠ごとに、ランダムと手入力を選択可能
+制限時間は5分・10分・15分・30分から選択
+時間切れで入力を止めて自動保存
+過去の記録の一覧表示、全文表示、確認ダイアログ付きの削除
+技術構成
+Next.js / React / TypeScript
+Prisma / PostgreSQL
+Tailwind CSS
+設計で考えたこと
+作品や三題話の記録のように、失いたくないデータや一覧で扱うデータはデータベースに保存しています。一方で、文字サイズやテーマのような端末ごとの好みは、容量が小さく、端末ごとに違ってよいため、localStorageに保存しています。保存先は、共有や検索が必要か、失うと困るかで分けています。
+複数人が見る使い方も想定し、ホーム画面では外枠を先に表示して、作品一覧などのデータ部分を後から流し込む形にしています。読み込み中は骨組みの仮表示を出します。
+セットアップ
+環境変数にデータベース接続先を設定してから、依存関係を入れて開発サーバーを起動します。接続先の値はリポジトリに含めません。
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+ブラウザで http://localhost:3000 を開きます。
+今後の予定
+作品ごとにローカル保存とクラウド保存を選べるようにし、コピーして両方に置ける形にする
+三題話のお題選びや要約へのAI連携
+伏線の管理
+原稿まわりの表示の強化
+レイアウトの細かな調整
