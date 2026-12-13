@@ -5,7 +5,12 @@ import { prisma } from "@/lib/prisma";
 import { SandaiReader } from "../../components/SandaiReader";
 import { SandaiDeleteButton } from "../../components/SandaiDeleteButton";
 
-async function SandaiDetail({ id }: { id: string }) {
+async function SandaiDetail({
+    params,
+}: {
+    params: Promise<{ id: string }>;
+}) {
+    const { id } = await params;
     const entry = await prisma.sandaiEntry.findUnique({ where: { id } });
     if (!entry) notFound();
 
@@ -23,12 +28,11 @@ async function SandaiDetail({ id }: { id: string }) {
     );
 }
 
-export default async function SandaiDetailPage({
+export default function SandaiDetailPage({
     params,
 }: {
     params: Promise<{ id: string }>;
 }) {
-    const { id } = await params;
 
     return (
         <main className="mx-auto w-full max-w-4xl px-6 py-10">
@@ -53,7 +57,7 @@ export default async function SandaiDetailPage({
                     </p>
                 }
             >
-                <SandaiDetail id={id} />
+                <SandaiDetail params={params} />
             </Suspense>
         </main>
     );
