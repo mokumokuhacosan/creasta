@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import type { LocalNovelSnapshot } from "@/lib/localNovel";
+import { requireUserId } from "@/lib/auth";
 
 export type CreateNovelState = {
   error?: string;
@@ -36,10 +37,14 @@ export async function deleteNovel(
   }
 
   try {
-    await prisma.novel.delete({
-      where: { id },
+    const userId = await requireUserId();
+    const deleted = await prisma.novel.deleteMany({
+      where: { id, ownerId: userId },
     });
 
+    if (deleted.count === 0) {
+      return { error: "削除対象の作品が見つかりません。" };
+    }
     revalidatePath("/");
     return { error: undefined, success: true };
   } catch (err) {
@@ -88,8 +93,11 @@ export async function createNovel(
   }
 
   try {
+    const userId = await requireUserId();
+
     await prisma.novel.create({
       data: {
+        ownerId: userId,
         title,
         synopsis: synopsis.length > 0 ? synopsis : null,
         targetWordCount: parsedTarget,
@@ -117,18 +125,22 @@ export async function updateNovelSynopsis(
   }
 
   try {
-    const updated = await prisma.novel.update({
-      where: { id },
+    const userId = await requireUserId();
+    const updated = await prisma.novel.updateMany({
+      where: { id, ownerId: userId },
       data: {
         synopsis: synopsis.length > 0 ? synopsis : null,
       },
-      select: { synopsis: true },
     });
+
+    if (updated.count === 0) {
+      return { error: "更新対象の作品が見つかりません。" };
+    }
 
     revalidatePath(`/novels/${id}`);
     revalidatePath("/");
 
-    return { synopsis: updated.synopsis };
+    return { synopsis: synopsis.length > 0 ? synopsis : null };
   } catch (err) {
     console.error("Failed to update novel synopsis:", err);
     return {
@@ -140,8 +152,9 @@ export async function updateNovelSynopsis(
 export async function getNovelSnapshot(
   id: string
 ): Promise<LocalNovelSnapshot | null> {
-  const novel = await prisma.novel.findUnique({
-    where: { id },
+  const userId = await requireUserId();
+  const novel = await prisma.novel.findFirst({
+    where: { id, ownerId: userId },
     include: {
       episodes: {
         orderBy: { episodeNumber: "asc" },

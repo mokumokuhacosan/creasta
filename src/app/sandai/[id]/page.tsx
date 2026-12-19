@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { SandaiReader } from "../../components/SandaiReader";
 import { SandaiDeleteButton } from "../../components/SandaiDeleteButton";
+import { requireUserId } from "@/lib/auth";
 
 async function SandaiDetail({
     params,
@@ -11,7 +12,10 @@ async function SandaiDetail({
     params: Promise<{ id: string }>;
 }) {
     const { id } = await params;
-    const entry = await prisma.sandaiEntry.findUnique({ where: { id } });
+    const userId = await requireUserId();
+    const entry = await prisma.sandaiEntry.findFirst({
+        where: { id, ownerId: userId },
+    });
     if (!entry) notFound();
 
     return (

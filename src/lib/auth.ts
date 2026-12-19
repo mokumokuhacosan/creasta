@@ -1,0 +1,6 @@
+import { auth } from "@clerk/nextjs/server";
+
+export async function requireUserId(): Promise<string> {
+  const { userId } = await auth.protect();
+  return userId;
+}

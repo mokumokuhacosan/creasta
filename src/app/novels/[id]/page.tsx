@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { NovelWorkspace } from "@/app/components/NovelWorkspace";
 import { Suspense } from "react";
+import { requireUserId } from "@/lib/auth";
 
 type NovelPageProps = {
   params: Promise<{ id: string }>;
@@ -9,9 +10,10 @@ type NovelPageProps = {
 
 async function NovelContent({ params }: NovelPageProps) {
   const { id } = await params;
+  const userId = await requireUserId();
 
-  const novel = await prisma.novel.findUnique({
-    where: { id },
+  const novel = await prisma.novel.findFirst({
+    where: { id, ownerId: userId },
     include: {
       episodes: {
         orderBy: { episodeNumber: "asc" },

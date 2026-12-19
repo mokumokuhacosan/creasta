@@ -4,14 +4,21 @@ import Link from "next/link";
 import { NovelCreateForm } from "./components/NovelCreateForm";
 import { NovelList } from "./components/NovelList";
 import { ThemeSetting } from "./components/ThemeSetting";
+import { requireUserId } from "@/lib/auth";
 
 async function NovelCount() {
-  const count = await prisma.novel.count();
+  const userId = await requireUserId();
+  const count = await prisma.novel.count({
+    where: { ownerId: userId },
+  });
+
   return <>登録作品数: {count}件</>;
 }
 
 async function NovelListSection() {
+  const userId = await requireUserId();
   const novels = await prisma.novel.findMany({
+    where: { ownerId: userId },
     orderBy: { updatedAt: "desc" },
     include: {
       _count: {

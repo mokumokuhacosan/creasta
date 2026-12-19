@@ -9,12 +9,15 @@ datasource db {
 
 model Novel {
   id              String    @id @default(cuid())
+  ownerId         String
   title           String
   synopsis        String?   @db.Text
   targetWordCount Int       @default(50000)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   episodes        Episode[]
+
+  @@index([ownerId])
 }
 
 model Episode {
@@ -35,6 +38,7 @@ model Episode {
 
 model SandaiEntry {
   id              String   @id @default(cuid())
+  ownerId         String
   topics          String[]
   durationMinutes Int
   content         String   @db.Text
@@ -42,4 +46,6 @@ model SandaiEntry {
   summary         String?  @db.Text
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+
+  @@index([ownerId])
 }

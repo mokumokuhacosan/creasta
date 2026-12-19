@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { requireUserId } from "@/lib/auth";
 
 export type SaveSandaiEntryInput = {
     topics: string[];
@@ -31,8 +32,10 @@ export async function saveSandaiEntry(
     }
 
     try {
+        const userId = await requireUserId();
         const created = await prisma.sandaiEntry.create({
             data: {
+                ownerId: userId,
                 topics,
                 durationMinutes: input.durationMinutes,
                 content,
@@ -60,7 +63,15 @@ export async function deleteSandaiEntry(
     }
 
     try {
-        await prisma.sandaiEntry.delete({ where: { id: trimmedId } });
+        const userId = await requireUserId();
+        const deleted = await prisma.sandaiEntry.deleteMany({
+            where: { id: trimmedId, ownerId: userId },
+        });
+
+        if (deleted.count === 0) {
+            return { error: "削除対象の記録が見つかりません。" };
+        }
+
         revalidatePath("/sandai");
         return {};
     } catch (err) {

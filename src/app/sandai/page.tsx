@@ -3,9 +3,12 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { SandaiTimer } from "../components/SandaiTimer";
 import { SandaiDeleteButton } from "../components/SandaiDeleteButton";
+import { requireUserId } from "@/lib/auth";
 
 async function SandaiHistory() {
+    const userId = await requireUserId();
     const entries = await prisma.sandaiEntry.findMany({
+        where: { ownerId: userId },
         orderBy: { createdAt: "desc" },
         take: 20,
     });
