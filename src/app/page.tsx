@@ -71,7 +71,10 @@ export default function HomePage() {
       </header>
 
       <div className="grid gap-8 md:grid-cols-[360px_minmax(0,1fr)] md:items-start">
-        <section aria-label="作品新規作成" className="min-w-0">
+        <section aria-label="作品新規作成" className="min-w-0 space-y-4">
+          <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+            新規作品を作成
+          </h2>
           <NovelCreateForm />
         </section>
 

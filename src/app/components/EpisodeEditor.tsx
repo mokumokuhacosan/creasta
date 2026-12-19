@@ -70,6 +70,7 @@ function calcMetrics(text: string) {
 const SMALL = 14;
 const MIDDLE = 16;
 const BIG = 20;
+let cachedSettings: FontSetting | null = null;
 
 export function EpisodeEditor({
   novelTitle,
@@ -86,7 +87,9 @@ export function EpisodeEditor({
   );
   const [title, setTitle] = useState<string>(initialData.title);
   const [content, setContent] = useState<string>(initialData.content);
-  const [settings, setSettings] = useState<FontSetting>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<FontSetting>(
+    () => cachedSettings ?? DEFAULT_SETTINGS
+  );
 
   const metrics = useMemo(() => calcMetrics(content), [content]);
   const titleTextareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -99,8 +102,9 @@ export function EpisodeEditor({
   }, [title]);
 
   useEffect(() => {
-    setSettings(loadSettings());
-
+    const loadedSettings = loadSettings();
+    cachedSettings = loadedSettings;
+    setSettings(loadedSettings);
   }, []);
 
   const notifyDraft = (
@@ -144,11 +148,14 @@ export function EpisodeEditor({
 
   const handleFontSizeChange = (value: number) => {
     const nextSetting: FontSetting = { ...settings, fontSize: value };
+    cachedSettings = nextSetting;
     setSettings(nextSetting);
     saveSettings(nextSetting);
   };
+
   const handlePresetChange = (preset: PresetName) => {
     const nextSetting: FontSetting = { ...settings, preset };
+    cachedSettings = nextSetting;
     setSettings(nextSetting);
     saveSettings(nextSetting);
   };
