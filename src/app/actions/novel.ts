@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import type { LocalNovelSnapshot } from "@/lib/localNovel";
 
 export type CreateNovelState = {
   error?: string;
@@ -134,4 +135,42 @@ export async function updateNovelSynopsis(
       error: "あらすじの保存中にエラーが発生しました。時間をおいて再度お試しください。",
     };
   }
+}
+
+export async function getNovelSnapshot(
+  id: string
+): Promise<LocalNovelSnapshot | null> {
+  const novel = await prisma.novel.findUnique({
+    where: { id },
+    include: {
+      episodes: {
+        orderBy: { episodeNumber: "asc" },
+      },
+    },
+  });
+
+  if (!novel) {
+    return null;
+  }
+
+  return {
+    id: novel.id,
+    title: novel.title,
+    synopsis: novel.synopsis,
+    targetWordCount: novel.targetWordCount,
+    createdAt: novel.createdAt.toISOString(),
+    updatedAt: novel.updatedAt.toISOString(),
+    episodes: novel.episodes.map((episode) => ({
+      id: episode.id,
+      episodeNumber: episode.episodeNumber,
+      title: episode.title,
+      content: episode.content,
+      wordCount: episode.wordCount,
+      dialogueRatio: episode.dialogueRatio,
+      emotionScore: episode.emotionScore,
+      createdAt: episode.createdAt.toISOString(),
+      updatedAt: episode.updatedAt.toISOString(),
+    })),
+    copiedAt: new Date().toISOString(),
+  };
 }
