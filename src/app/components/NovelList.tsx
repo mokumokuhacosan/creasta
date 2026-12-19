@@ -6,6 +6,7 @@ import { deleteNovel } from "@/app/actions/novel";
 import { DeleteConfirmModal } from "./DeleteConfirmModal";
 import { SynopsisPanel } from "@/app/components/SynopsisPanel";
 import { usePreviewMaxLength, formatPreviewText } from "@/lib/preview";
+import { LocalCopyButton } from "./LocalCopyButton";
 
 export type NovelListItem = {
   id: string;
@@ -91,9 +92,8 @@ function NovelCard({
           <div className="flex min-w-0 items-center gap-2">
             <span
               aria-hidden="true"
-              className={`inline-block shrink-0 text-xs text-zinc-500 transition-transform ${
-                isExpanded ? "rotate-90" : ""
-              }`}
+              className={`inline-block shrink-0 text-xs text-zinc-500 transition-transform ${isExpanded ? "rotate-90" : ""
+                }`}
             >
               ▶
             </span>
@@ -161,7 +161,9 @@ function NovelCard({
               </div>
             </dl>
           </div>
-
+          <div className="mt-4">
+            <LocalCopyButton novelId={novel.id} />
+          </div>
           <div className="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-zinc-200/80 pt-3 dark:border-zinc-800">
             <Link
               href={`/novels/${novel.id}`}
