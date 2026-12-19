@@ -45,3 +45,52 @@ function openLocalNovelDb(): Promise<IDBDatabase> {
     };
   });
 }
+
+export async function saveLocalNovelSnapshot(
+  snapshot: LocalNovelSnapshot
+): Promise<"saved" | "already-exists"> {
+  const db = await openLocalNovelDb();
+  const transaction = db.transaction(NOVEL_STORE_NAME, "readwrite");
+  const store = transaction.objectStore(NOVEL_STORE_NAME);
+  const request = store.add(snapshot);
+
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => {
+      db.close();
+      resolve("saved");
+    };
+
+    request.onerror = (event) => {
+      event.preventDefault();
+      db.close();
+
+      if (request.error?.name === "ConstraintError") {
+        resolve("already-exists");
+        return;
+      }
+
+      reject(request.error);
+    };
+  });
+}
+
+export async function getLocalNovelSnapshot(
+  id: string
+): Promise<LocalNovelSnapshot | null> {
+  const db = await openLocalNovelDb();
+  const transaction = db.transaction(NOVEL_STORE_NAME, "readonly");
+  const store = transaction.objectStore(NOVEL_STORE_NAME);
+  const request = store.get(id);
+
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => {
+      db.close();
+      resolve(request.result ?? null);
+    };
+
+    request.onerror = () => {
+      db.close();
+      reject(request.error);
+    };
+  });
+}
