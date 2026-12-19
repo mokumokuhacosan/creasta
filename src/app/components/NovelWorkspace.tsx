@@ -21,7 +21,7 @@ export type EpisodeSummary = {
 type NovelWorkspaceProps = {
   novelId: string;
   novelTitle: string;
-  novelSynopsis?:string | null;
+  novelSynopsis?: string | null;
   episodes: EpisodeSummary[];
 };
 
@@ -83,9 +83,10 @@ export function NovelWorkspace({
   const [successMessage, setSuccessMessage] = useState<string | undefined>(
     undefined
   );
-  const [pendingOverwrite, setPendingOverwrite] = useState<DraftValues | null>(
-    null
-  );
+  const [pendingOverwrite, setPendingOverwrite] = useState<{
+    data: DraftValues;
+    nextEpisodeNumber?: number;
+  } | null>(null);
   const [overwriteError, setOverwriteError] = useState<string | undefined>(
     undefined
   );
@@ -129,8 +130,37 @@ export function NovelWorkspace({
     });
     setEditorKey(`new-${nextEpisodeNumber}-${Date.now()}`);
   };
+  const moveToEpisode = (episodeNumber: number) => {
+    const existing = episodes.find(
+      (ep) => ep.episodeNumber === episodeNumber
+    );
 
-  const executeSave = (data: DraftValues, confirmOverwrite: boolean) => {
+    if (existing) {
+      handleSelectEpisode(existing);
+      return;
+    }
+
+    setErrorMessage(undefined);
+    setSuccessMessage(undefined);
+    setPendingOverwrite(null);
+    setSelectedEpisode({
+      episodeNumber,
+      title: "",
+      content: "",
+    });
+    setDraft({
+      episodeNumber,
+      title: "",
+      content: "",
+    });
+    setEditorKey(`new-${episodeNumber}-${Date.now()}`);
+  };
+
+  const executeSave = (
+    data: DraftValues,
+    confirmOverwrite: boolean,
+    nextEpisodeNumber?: number
+  ) => {
     setErrorMessage(undefined);
     setSuccessMessage(undefined);
     setOverwriteError(undefined);
@@ -146,7 +176,7 @@ export function NovelWorkspace({
       });
 
       if (result.requiresOverwriteConfirm) {
-        setPendingOverwrite(data);
+        setPendingOverwrite({ data, nextEpisodeNumber });
         return;
       }
 
@@ -166,6 +196,10 @@ export function NovelWorkspace({
           : "エピソードを保存しました。"
       );
       router.refresh();
+
+      if (nextEpisodeNumber !== undefined) {
+        moveToEpisode(nextEpisodeNumber);
+      }
     });
   };
 
@@ -173,10 +207,26 @@ export function NovelWorkspace({
     setDraft(data);
     executeSave(data, false);
   };
+  const handleMoveEpisode = (delta: number, data: DraftValues) => {
+    const nextEpisodeNumber = data.episodeNumber + delta;
+    if (nextEpisodeNumber < 1) return;
 
+    setDraft(data);
+
+    if (data.title.trim() === "" && data.content.trim() === "") {
+      moveToEpisode(nextEpisodeNumber);
+      return;
+    }
+
+    executeSave(data, false, nextEpisodeNumber);
+  };
   const handleConfirmOverwrite = () => {
     if (!pendingOverwrite) return;
-    executeSave(pendingOverwrite, true);
+    executeSave(
+      pendingOverwrite.data,
+      true,
+      pendingOverwrite.nextEpisodeNumber
+    );
   };
 
   const handleConfirmDeleteEpisode = () => {
@@ -250,11 +300,10 @@ export function NovelWorkspace({
                 return (
                   <li key={ep.id} className="min-w-0">
                     <div
-                      className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 transition ${
-                        isSelected
-                          ? "border-indigo-500 bg-indigo-50/60 dark:border-indigo-400 dark:bg-indigo-950/40"
-                          : "border-transparent hover:bg-zinc-100 dark:hover:bg-zinc-800/70"
-                      }`}
+                      className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 transition ${isSelected
+                        ? "border-indigo-500 bg-indigo-50/60 dark:border-indigo-400 dark:bg-indigo-950/40"
+                        : "border-transparent hover:bg-zinc-100 dark:hover:bg-zinc-800/70"
+                        }`}
                     >
                       <button
                         type="button"
@@ -299,18 +348,15 @@ export function NovelWorkspace({
 
         <div className="min-w-0 space-y-4">
           <div className="w-full max-w-full min-w-0 overflow-hidden rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="text-xs text-zinc-500 dark:text-zinc-400">
-              第{draft.episodeNumber}話（編集中）
-            </div>
             <h2
               style={{
                 overflowWrap: "anywhere",
                 wordBreak: "break-all",
                 whiteSpace: "normal",
               }}
-              className="mt-1 min-w-0 w-full max-w-full text-base font-semibold text-zinc-900 dark:text-zinc-100"
+              className="min-w-0 w-full max-w-full text-base font-semibold text-zinc-900 dark:text-zinc-100"
             >
-              {draft.title || "（タイトル未入力）"}
+              {novelTitle}
             </h2>
           </div>
 
@@ -322,6 +368,7 @@ export function NovelWorkspace({
             errorMessage={errorMessage}
             successMessage={successMessage}
             onSave={handleSave}
+            onMoveEpisode={handleMoveEpisode}
             onChangeDraft={setDraft}
           />
         </div>
@@ -343,7 +390,7 @@ export function NovelWorkspace({
         title="既存エピソードを上書きしますか？"
         description={
           pendingOverwrite
-            ? `第${pendingOverwrite.episodeNumber}話はすでに登録されています。上書きすると元の本文とタイトルは置き換えられます。`
+            ? `第${pendingOverwrite.data.episodeNumber}話はすでに登録されています。上書きすると元の本文とタイトルは置き換えられます。`
             : ""
         }
         checkboxLabel="内容が上書きされることを確認しました"

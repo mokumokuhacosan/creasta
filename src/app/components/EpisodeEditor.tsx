@@ -41,6 +41,14 @@ type EpisodeEditorProps = {
     title: string;
     content: string;
   }) => void;
+  onMoveEpisode: (
+    delta: number,
+    data: {
+      episodeNumber: number;
+      title: string;
+      content: string;
+    }
+  ) => void;
 };
 
 function calcMetrics(text: string) {
@@ -70,6 +78,7 @@ export function EpisodeEditor({
   errorMessage,
   successMessage,
   onSave,
+  onMoveEpisode,
   onChangeDraft,
 }: EpisodeEditorProps) {
   const [episodeNumber, setEpisodeNumber] = useState<number>(
@@ -106,11 +115,12 @@ export function EpisodeEditor({
     });
   };
 
-  const handleEpisodeNumberChange = (value: string) => {
-    const parsed = Number.parseInt(value, 10);
-    const nextNum = Number.isNaN(parsed) ? 1 : parsed;
-    setEpisodeNumber(nextNum);
-    notifyDraft(nextNum, title, content);
+  const handleMoveEpisode = (delta: number) => {
+    onMoveEpisode(delta, {
+      episodeNumber,
+      title,
+      content,
+    });
   };
 
   const handleTitleChange = (value: string) => {
@@ -159,11 +169,8 @@ export function EpisodeEditor({
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
         <div className="min-w-0">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            {novelTitle}
-          </p>
           <p className="mt-0.5 min-w-0 break-words [overflow-wrap:anywhere] text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            {initialData.id ? "既存エピソードを編集" : "新規エピソードを作成"}
+            第{episodeNumber}話（編集中）
           </p>
         </div>
 
@@ -184,25 +191,32 @@ export function EpisodeEditor({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-[120px_minmax(0,1fr)]">
+      <div className="grid gap-4 sm:grid-cols-[240px_minmax(0,1fr)]">
         <div className="min-w-0">
-          <label
-            htmlFor="episode-number"
-            className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
-          >
+          <p className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
             話数
-          </label>
-          <input
-            id="episode-number"
-            name="episodeNumber"
-            type="number"
-            min={1}
-            step={1}
-            required
-            value={episodeNumber}
-            onChange={(e) => handleEpisodeNumberChange(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-          />
+          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={isSaving || episodeNumber <= 1}
+              onClick={() => handleMoveEpisode(-1)}
+              className="shrink-0 rounded-lg bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-800 hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+            >
+              - 前の話
+            </button>
+            <span className="min-w-10 text-center text-sm font-medium text-zinc-900 dark:text-zinc-100">
+              第{episodeNumber}話
+            </span>
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => handleMoveEpisode(1)}
+              className="shrink-0 rounded-lg bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-800 hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+            >
+              + 次の話
+            </button>
+          </div>
         </div>
 
         <div className="min-w-0">
