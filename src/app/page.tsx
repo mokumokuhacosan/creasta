@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { prisma } from "@/lib/prisma";
+import { countNovelsByOwner, listNovelsByOwner } from "@/server/novels";
 import Link from "next/link";
 import { NovelCreateForm } from "./components/NovelCreateForm";
 import { NovelList } from "./components/NovelList";
@@ -8,24 +8,14 @@ import { requireUserId } from "@/lib/auth";
 
 async function NovelCount() {
   const userId = await requireUserId();
-  const count = await prisma.novel.count({
-    where: { ownerId: userId },
-  });
+  const count = await countNovelsByOwner(userId);
 
   return <>登録作品数: {count}件</>;
 }
 
 async function NovelListSection() {
   const userId = await requireUserId();
-  const novels = await prisma.novel.findMany({
-    where: { ownerId: userId },
-    orderBy: { updatedAt: "desc" },
-    include: {
-      _count: {
-        select: { episodes: true },
-      },
-    },
-  });
+  const novels = await listNovelsByOwner(userId);
 
   return <NovelList novels={novels} />;
 }
