@@ -189,7 +189,7 @@ export default function HomeScreen() {
         data = JSON.parse(responseText);
       } catch {
         setNovelMessage(
-          `APIからJSONではない返事が来たよ。状態は${response.status}だよ。`,
+          `APIからJSONではない返事が来たよ。状態は${response.status}だよ。先頭は ${responseText.slice(0, 120)}`,
         );
         return;
       }
@@ -207,7 +207,15 @@ export default function HomeScreen() {
         return;
       }
 
-      setNovels(Array.isArray(data) ? data : []);
+      const novelList =
+        typeof data === 'object' &&
+          data !== null &&
+          'novels' in data &&
+          Array.isArray(data.novels)
+          ? data.novels
+          : [];
+
+      setNovels(novelList as MobileNovel[]);
     } catch (error) {
       const detail =
         error instanceof Error ? `${error.name}: ${error.message}` : '不明なエラー';
