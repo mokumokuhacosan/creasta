@@ -1,5 +1,5 @@
 import { useAuth, useSignIn } from '@clerk/expo';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -11,8 +11,21 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+
+type MobileNovel = {
+  id: string;
+  title: string;
+  synopsis: string | null;
+  targetWordCount: number;
+  episodeCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
+
 export default function HomeScreen() {
-  const { isLoaded, isSignedIn, signOut } = useAuth();
+  const { isLoaded, isSignedIn, signOut, getToken } = useAuth();
   const { signIn, errors, fetchStatus } = useSignIn();
   const colorScheme = useColorScheme();
 
@@ -21,6 +34,9 @@ export default function HomeScreen() {
   const [code, setCode] = useState('');
   const [showCode, setShowCode] = useState(false);
   const [message, setMessage] = useState('');
+  const [novels, setNovels] = useState<MobileNovel[]>([]);
+  const [isLoadingNovels, setIsLoadingNovels] = useState(false);
+  const [novelMessage, setNovelMessage] = useState('');
 
   const isDark = colorScheme === 'dark';
   const isSubmitting = fetchStatus === 'fetching';
@@ -142,6 +158,72 @@ export default function HomeScreen() {
     setMessage('');
   }
 
+  async function loadNovels() {
+    if (!apiBaseUrl) {
+      setNovelMessage('接続先が設定されていないよ。');
+      return;
+    }
+
+    setIsLoadingNovels(true);
+    setNovelMessage('');
+
+    try {
+      const token = await getToken();
+
+      if (!token) {
+        setNovelMessage('ログイン証明を取得できなかったよ。');
+        return;
+      }
+
+      const response = await fetch(`${apiBaseUrl}/api/mobile/novels`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'X-Tunnel-Skip-AntiPhishing-Page': 'true',
+        },
+      });
+
+      const responseText = await response.text();
+      let data: unknown;
+
+      try {
+        data = JSON.parse(responseText);
+      } catch {
+        setNovelMessage(
+          `APIからJSONではない返事が来たよ。状態は${response.status}だよ。`,
+        );
+        return;
+      }
+
+      if (!response.ok) {
+        const errorMessage =
+          typeof data === 'object' &&
+            data !== null &&
+            'error' in data &&
+            typeof data.error === 'string'
+            ? data.error
+            : '作品一覧を取得できなかったよ。';
+
+        setNovelMessage(`${errorMessage} 状態は${response.status}だよ。`);
+        return;
+      }
+
+      setNovels(Array.isArray(data) ? data : []);
+    } catch (error) {
+      const detail =
+        error instanceof Error ? `${error.name}: ${error.message}` : '不明なエラー';
+
+      setNovelMessage(`接続先 ${apiBaseUrl} へ届かなかったよ。${detail}`);
+    } finally {
+      setIsLoadingNovels(false);
+    }
+  }
+
+  useEffect(() => {
+    if (isSignedIn) {
+      loadNovels();
+    }
+  }, [isSignedIn]);
+
   if (!isLoaded) {
     return (
       <SafeAreaView
@@ -154,21 +236,60 @@ export default function HomeScreen() {
 
   if (isSignedIn) {
     return (
-      <SafeAreaView
-        style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={[styles.title, { color: colors.text }]}>作品一覧</Text>
-        <Text style={{ color: colors.muted }}>
-          ログインできたよ。次に自分の作品を表示するね。
-        </Text>
+      <ScrollView
+        style={{ backgroundColor: colors.background }}
+        contentContainerStyle={styles.scrollContent}>
+        <View style={styles.form}>
+          <Text style={[styles.title, { color: colors.text }]}>作品一覧</Text>
 
-        <Pressable
-          style={[styles.button, { backgroundColor: colors.buttonBackground }]}
-          onPress={() => signOut()}>
-          <Text style={[styles.buttonText, { color: colors.buttonText }]}>
-            ログアウト
-          </Text>
-        </Pressable>
-      </SafeAreaView>
+          {isLoadingNovels ? (
+            <Text style={{ color: colors.muted }}>作品を読み込み中だよ。</Text>
+          ) : novelMessage ? (
+            <Text style={{ color: colors.error }}>{novelMessage}</Text>
+          ) : novels.length === 0 ? (
+            <Text style={{ color: colors.muted }}>作品はまだないよ。</Text>
+          ) : (
+            novels.map((novel) => (
+              <View
+                key={novel.id}
+                style={[
+                  styles.novelCard,
+                  {
+                    backgroundColor: colors.inputBackground,
+                    borderColor: colors.border,
+                  },
+                ]}>
+                <Text style={[styles.novelTitle, { color: colors.text }]}>
+                  {novel.title}
+                </Text>
+                <Text style={{ color: colors.muted }}>
+                  {novel.episodeCount}話・目標{novel.targetWordCount}字
+                </Text>
+                {novel.synopsis ? (
+                  <Text style={{ color: colors.text }}>{novel.synopsis}</Text>
+                ) : null}
+              </View>
+            ))
+          )}
+
+          <Pressable
+            style={[
+              styles.button,
+              { backgroundColor: colors.buttonBackground },
+              isLoadingNovels && styles.buttonDisabled,
+            ]}
+            onPress={loadNovels}
+            disabled={isLoadingNovels}>
+            <Text style={[styles.buttonText, { color: colors.buttonText }]}>
+              {isLoadingNovels ? '読み込み中' : '再読み込み'}
+            </Text>
+          </Pressable>
+
+          <Pressable style={styles.secondaryButton} onPress={() => signOut()}>
+            <Text style={{ color: colors.text }}>ログアウト</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
     );
   }
 
@@ -373,4 +494,15 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
   },
+  novelCard: {
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 16,
+    gap: 8,
+  },
+  novelTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+  },
+
 });
