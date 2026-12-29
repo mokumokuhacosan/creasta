@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-
 type MobileNovel = {
   id: string;
   title: string;
@@ -37,6 +36,13 @@ export default function HomeScreen() {
   const [novels, setNovels] = useState<MobileNovel[]>([]);
   const [isLoadingNovels, setIsLoadingNovels] = useState(false);
   const [novelMessage, setNovelMessage] = useState('');
+  const [selectedNovel, setSelectedNovel] = useState<MobileNovel | null>(null);
+  const [episodeNumber, setEpisodeNumber] = useState('1');
+  const [episodeTitle, setEpisodeTitle] = useState('');
+  const [episodeContent, setEpisodeContent] = useState('');
+  const [saveMessage, setSaveMessage] = useState('');
+  const [isSavingEpisode, setIsSavingEpisode] = useState(false);
+  const [needsOverwrite, setNeedsOverwrite] = useState(false);
 
   const isDark = colorScheme === 'dark';
   const isSubmitting = fetchStatus === 'fetching';
@@ -56,7 +62,7 @@ export default function HomeScreen() {
     await signIn.finalize({
       navigate: ({ session }) => {
         if (session?.currentTask) {
-          setMessage('追加の確認が必要だよ。');
+          setMessage('追加の確認が必要です。');
         }
       },
     });
@@ -66,7 +72,7 @@ export default function HomeScreen() {
     const trimmedEmailAddress = emailAddress.trim();
 
     if (!trimmedEmailAddress || !password) {
-      setMessage('メールアドレスとパスワードを入力してね。');
+      setMessage('メールアドレスとパスワードを入力してください。');
       return;
     }
 
@@ -78,7 +84,7 @@ export default function HomeScreen() {
     });
 
     if (error) {
-      setMessage('ログインできなかったよ。入力内容を確認してね。');
+      setMessage('ログインできませんでした。入力内容を確認してください。');
       return;
     }
 
@@ -91,19 +97,19 @@ export default function HomeScreen() {
       );
 
       if (!emailCodeFactor) {
-        setMessage('このアカウントでは、メールでの本人確認を使えないよ。');
+        setMessage('このアカウントでは、メールでの本人確認を利用できません。');
         return;
       }
 
       const { error: sendError } = await signIn.mfa.sendEmailCode();
 
       if (sendError) {
-        setMessage('確認コードを送れなかったよ。もう一度試してね。');
+        setMessage('確認コードを送信できませんでした。再度お試しください。');
         return;
       }
 
       setShowCode(true);
-      setMessage('メールへ確認コードを送ったよ。');
+      setMessage('確認コードを送信しました。');
       return;
     }
 
@@ -112,12 +118,12 @@ export default function HomeScreen() {
       return;
     }
 
-    setMessage('ログインを完了できなかったよ。もう一度試してね。');
+    setMessage('ログインを完了できませんでした。再度お試しください。');
   }
 
   async function handleVerifyCode() {
     if (!code.trim()) {
-      setMessage('確認コードを入力してね。');
+      setMessage('確認コードを入力してください。');
       return;
     }
 
@@ -128,7 +134,7 @@ export default function HomeScreen() {
     });
 
     if (error) {
-      setMessage('確認コードが合っていないか、期限が切れているよ。');
+      setMessage('確認コードが正しくないか、有効期限が切れています。');
       return;
     }
 
@@ -137,18 +143,18 @@ export default function HomeScreen() {
       return;
     }
 
-    setMessage('本人確認を完了できなかったよ。もう一度試してね。');
+    setMessage('本人確認を完了できませんでした。再度お試しください。');
   }
 
   async function handleResendCode() {
     const { error } = await signIn.mfa.sendEmailCode();
 
     if (error) {
-      setMessage('確認コードを再送できなかったよ。');
+      setMessage('確認コードを再送できませんでした。');
       return;
     }
 
-    setMessage('確認コードを再送したよ。');
+    setMessage('確認コードを再送しました。');
   }
 
   function handleStartOver() {
@@ -160,7 +166,7 @@ export default function HomeScreen() {
 
   async function loadNovels() {
     if (!apiBaseUrl) {
-      setNovelMessage('接続先が設定されていないよ。');
+      setNovelMessage('接続先が設定されていません。');
       return;
     }
 
@@ -171,7 +177,7 @@ export default function HomeScreen() {
       const token = await getToken();
 
       if (!token) {
-        setNovelMessage('ログイン証明を取得できなかったよ。');
+        setNovelMessage('ログイン証明を取得できませんでした。');
         return;
       }
 
@@ -189,7 +195,7 @@ export default function HomeScreen() {
         data = JSON.parse(responseText);
       } catch {
         setNovelMessage(
-          `APIからJSONではない返事が来たよ。状態は${response.status}だよ。先頭は ${responseText.slice(0, 120)}`,
+          `APIからJSONではない応答が返りました。ステータスは${response.status}です。`,
         );
         return;
       }
@@ -197,21 +203,21 @@ export default function HomeScreen() {
       if (!response.ok) {
         const errorMessage =
           typeof data === 'object' &&
-            data !== null &&
-            'error' in data &&
-            typeof data.error === 'string'
+          data !== null &&
+          'error' in data &&
+          typeof data.error === 'string'
             ? data.error
-            : '作品一覧を取得できなかったよ。';
+            : '作品一覧を取得できませんでした。';
 
-        setNovelMessage(`${errorMessage} 状態は${response.status}だよ。`);
+        setNovelMessage(`${errorMessage} ステータスは${response.status}です。`);
         return;
       }
 
       const novelList =
         typeof data === 'object' &&
-          data !== null &&
-          'novels' in data &&
-          Array.isArray(data.novels)
+        data !== null &&
+        'novels' in data &&
+        Array.isArray(data.novels)
           ? data.novels
           : [];
 
@@ -220,7 +226,7 @@ export default function HomeScreen() {
       const detail =
         error instanceof Error ? `${error.name}: ${error.message}` : '不明なエラー';
 
-      setNovelMessage(`接続先 ${apiBaseUrl} へ届かなかったよ。${detail}`);
+      setNovelMessage(`接続先へ接続できませんでした。${detail}`);
     } finally {
       setIsLoadingNovels(false);
     }
@@ -232,13 +238,216 @@ export default function HomeScreen() {
     }
   }, [isSignedIn]);
 
+  function selectNovel(novel: MobileNovel) {
+    setSelectedNovel(novel);
+    setEpisodeNumber(String(novel.episodeCount + 1));
+    setEpisodeTitle('');
+    setEpisodeContent('');
+    setSaveMessage('');
+    setNeedsOverwrite(false);
+  }
+
+  async function saveEpisode(confirmOverwrite = false) {
+    if (!selectedNovel || !apiBaseUrl) {
+      setSaveMessage('保存先の作品または接続先が選択されていません。');
+      return;
+    }
+
+    const parsedEpisodeNumber = Number(episodeNumber);
+
+    if (!Number.isInteger(parsedEpisodeNumber) || parsedEpisodeNumber < 1) {
+      setSaveMessage('話数は1以上の整数で入力してください。');
+      return;
+    }
+
+    if (!episodeTitle.trim() || !episodeContent.trim()) {
+      setSaveMessage('題名と本文を入力してください。');
+      return;
+    }
+
+    setIsSavingEpisode(true);
+    setSaveMessage('');
+
+    try {
+      const token = await getToken();
+
+      if (!token) {
+        setSaveMessage('ログイン証明を取得できませんでした。');
+        return;
+      }
+
+      const response = await fetch(`${apiBaseUrl}/api/mobile/episodes`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'X-Tunnel-Skip-AntiPhishing-Page': 'true',
+        },
+        body: JSON.stringify({
+          novelId: selectedNovel.id,
+          episodeNumber: parsedEpisodeNumber,
+          title: episodeTitle.trim(),
+          content: episodeContent,
+          confirmOverwrite,
+        }),
+      });
+
+      const responseText = await response.text();
+      let data: unknown;
+
+      try {
+        data = JSON.parse(responseText);
+      } catch {
+        setSaveMessage(
+          `APIからJSONではない応答が返りました。ステータスは${response.status}です。`,
+        );
+        return;
+      }
+
+      if (response.status === 409) {
+        setNeedsOverwrite(true);
+        setSaveMessage('同じ話数がすでに存在します。上書きするか確認してください。');
+        return;
+      }
+
+      if (!response.ok) {
+        const errorMessage =
+          typeof data === 'object' &&
+          data !== null &&
+          'error' in data &&
+          typeof data.error === 'string'
+            ? data.error
+            : '話を保存できませんでした。';
+
+        setSaveMessage(`${errorMessage} ステータスは${response.status}です。`);
+        return;
+      }
+
+      setNeedsOverwrite(false);
+      setSaveMessage('保存しました。ブラウザ版でも確認してください。');
+    } catch (error) {
+      const detail =
+        error instanceof Error ? `${error.name}: ${error.message}` : '不明なエラー';
+
+      setSaveMessage(`接続先へ接続できませんでした。${detail}`);
+    } finally {
+      setIsSavingEpisode(false);
+    }
+  }
+
   if (!isLoaded) {
     return (
       <SafeAreaView
         style={[styles.container, { backgroundColor: colors.background }]}>
         <Text style={[styles.title, { color: colors.text }]}>creasta</Text>
-        <Text style={{ color: colors.muted }}>ログイン状態を確認中だよ。</Text>
+        <Text style={{ color: colors.muted }}>ログイン状態を確認しています。</Text>
       </SafeAreaView>
+    );
+  }
+
+  if (isSignedIn && selectedNovel) {
+    return (
+      <ScrollView
+        style={{ backgroundColor: colors.background }}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled">
+        <View style={styles.form}>
+          <Text style={[styles.title, { color: colors.text }]}>
+            {selectedNovel.title}
+          </Text>
+
+          <Text style={[styles.label, { color: colors.text }]}>話数</Text>
+          <TextInput
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.inputBackground,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
+            value={episodeNumber}
+            onChangeText={setEpisodeNumber}
+            keyboardType="number-pad"
+          />
+
+          <Text style={[styles.label, { color: colors.text }]}>題名</Text>
+          <TextInput
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.inputBackground,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
+            value={episodeTitle}
+            onChangeText={setEpisodeTitle}
+            placeholder="話の題名"
+            placeholderTextColor={colors.muted}
+          />
+
+          <Text style={[styles.label, { color: colors.text }]}>本文</Text>
+          <TextInput
+            style={[
+              styles.input,
+              styles.textarea,
+              {
+                backgroundColor: colors.inputBackground,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
+            value={episodeContent}
+            onChangeText={setEpisodeContent}
+            multiline
+            textAlignVertical="top"
+            placeholder="本文を入力してください"
+            placeholderTextColor={colors.muted}
+          />
+
+          {saveMessage ? (
+            <Text style={{ color: colors.muted }}>{saveMessage}</Text>
+          ) : null}
+
+          <Pressable
+            style={[
+              styles.button,
+              { backgroundColor: colors.buttonBackground },
+              isSavingEpisode && styles.buttonDisabled,
+            ]}
+            onPress={() => saveEpisode()}
+            disabled={isSavingEpisode}>
+            <Text style={[styles.buttonText, { color: colors.buttonText }]}>
+              {isSavingEpisode ? '保存中' : '保存する'}
+            </Text>
+          </Pressable>
+
+          {needsOverwrite ? (
+            <Pressable
+              style={[
+                styles.button,
+                { backgroundColor: colors.buttonBackground },
+                isSavingEpisode && styles.buttonDisabled,
+              ]}
+              onPress={() => saveEpisode(true)}
+              disabled={isSavingEpisode}>
+              <Text style={[styles.buttonText, { color: colors.buttonText }]}>
+                上書きして保存する
+              </Text>
+            </Pressable>
+          ) : null}
+
+          <Pressable
+            style={styles.secondaryButton}
+            onPress={() => {
+              setSelectedNovel(null);
+              loadNovels();
+            }}>
+            <Text style={{ color: colors.text }}>作品一覧へ戻る</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
     );
   }
 
@@ -251,15 +460,16 @@ export default function HomeScreen() {
           <Text style={[styles.title, { color: colors.text }]}>作品一覧</Text>
 
           {isLoadingNovels ? (
-            <Text style={{ color: colors.muted }}>作品を読み込み中だよ。</Text>
+            <Text style={{ color: colors.muted }}>作品を読み込み中です。</Text>
           ) : novelMessage ? (
             <Text style={{ color: colors.error }}>{novelMessage}</Text>
           ) : novels.length === 0 ? (
-            <Text style={{ color: colors.muted }}>作品はまだないよ。</Text>
+            <Text style={{ color: colors.muted }}>作品はまだありません。</Text>
           ) : (
             novels.map((novel) => (
-              <View
+              <Pressable
                 key={novel.id}
+                onPress={() => selectNovel(novel)}
                 style={[
                   styles.novelCard,
                   {
@@ -276,7 +486,7 @@ export default function HomeScreen() {
                 {novel.synopsis ? (
                   <Text style={{ color: colors.text }}>{novel.synopsis}</Text>
                 ) : null}
-              </View>
+              </Pressable>
             ))
           )}
 
@@ -310,7 +520,7 @@ export default function HomeScreen() {
         <View style={styles.form}>
           <Text style={[styles.title, { color: colors.text }]}>本人確認</Text>
           <Text style={{ color: colors.muted }}>
-            メールへ送った確認コードを入力してね。
+            メールへ送信した確認コードを入力してください。
           </Text>
 
           <Text style={[styles.label, { color: colors.text }]}>確認コード</Text>
@@ -375,7 +585,7 @@ export default function HomeScreen() {
       <View style={styles.form}>
         <Text style={[styles.title, { color: colors.text }]}>creasta</Text>
         <Text style={{ color: colors.muted }}>
-          ブラウザ版と同じアカウントでログインしてね。
+          ブラウザ版と同じアカウントでログインしてください。
         </Text>
 
         <Text style={[styles.label, { color: colors.text }]}>
@@ -485,6 +695,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 12,
   },
+  textarea: {
+    minHeight: 240,
+  },
   button: {
     alignItems: 'center',
     borderRadius: 8,
@@ -512,5 +725,4 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '700',
   },
-
 });
