@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth, useSignIn } from '@clerk/expo';
 import { useEffect, useState } from 'react';
 import {
@@ -21,7 +22,18 @@ type MobileNovel = {
   updatedAt: string;
 };
 
+type EpisodeDraft = {
+  episodeNumber: string;
+  title: string;
+  content: string;
+  updatedAt: string;
+};
+
 const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
+
+function draftKey(novelId: string) {
+  return `creasta-episode-draft:${novelId}`;
+}
 
 export default function HomeScreen() {
   const { isLoaded, isSignedIn, signOut, getToken } = useAuth();
@@ -43,6 +55,7 @@ export default function HomeScreen() {
   const [saveMessage, setSaveMessage] = useState('');
   const [isSavingEpisode, setIsSavingEpisode] = useState(false);
   const [needsOverwrite, setNeedsOverwrite] = useState(false);
+  const [isDraftLoaded, setIsDraftLoaded] = useState(false);
 
   const isDark = colorScheme === 'dark';
   const isSubmitting = fetchStatus === 'fetching';
@@ -238,14 +251,66 @@ export default function HomeScreen() {
     }
   }, [isSignedIn]);
 
-  function selectNovel(novel: MobileNovel) {
+  async function selectNovel(novel: MobileNovel) {
     setSelectedNovel(novel);
-    setEpisodeNumber(String(novel.episodeCount + 1));
-    setEpisodeTitle('');
-    setEpisodeContent('');
+    setIsDraftLoaded(false);
     setSaveMessage('');
     setNeedsOverwrite(false);
+
+    try {
+      const storedDraft = await AsyncStorage.getItem(draftKey(novel.id));
+
+      if (storedDraft) {
+        const draft = JSON.parse(storedDraft) as EpisodeDraft;
+        setEpisodeNumber(draft.episodeNumber);
+        setEpisodeTitle(draft.title);
+        setEpisodeContent(draft.content);
+        setSaveMessage('端末に保存された下書きを復元しました。');
+      } else {
+        setEpisodeNumber(String(novel.episodeCount + 1));
+        setEpisodeTitle('');
+        setEpisodeContent('');
+      }
+    } catch {
+      setEpisodeNumber(String(novel.episodeCount + 1));
+      setEpisodeTitle('');
+      setEpisodeContent('');
+      setSaveMessage('下書きを読み込めませんでした。');
+    } finally {
+      setIsDraftLoaded(true);
+    }
   }
+
+  useEffect(() => {
+    if (!selectedNovel || !isDraftLoaded) {
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        if (!episodeTitle && !episodeContent) {
+          await AsyncStorage.removeItem(draftKey(selectedNovel.id));
+          return;
+        }
+
+        const draft: EpisodeDraft = {
+          episodeNumber,
+          title: episodeTitle,
+          content: episodeContent,
+          updatedAt: new Date().toISOString(),
+        };
+
+        await AsyncStorage.setItem(
+          draftKey(selectedNovel.id),
+          JSON.stringify(draft),
+        );
+      } catch {
+        setSaveMessage('下書きを端末へ保存できませんでした。');
+      }
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [selectedNovel, isDraftLoaded, episodeNumber, episodeTitle, episodeContent]);
 
   async function saveEpisode(confirmOverwrite = false) {
     if (!selectedNovel || !apiBaseUrl) {
@@ -323,6 +388,7 @@ export default function HomeScreen() {
         return;
       }
 
+      await AsyncStorage.removeItem(draftKey(selectedNovel.id));
       setNeedsOverwrite(false);
       setSaveMessage('保存しました。ブラウザ版でも確認してください。');
     } catch (error) {
@@ -442,6 +508,7 @@ export default function HomeScreen() {
             style={styles.secondaryButton}
             onPress={() => {
               setSelectedNovel(null);
+              setIsDraftLoaded(false);
               loadNovels();
             }}>
             <Text style={{ color: colors.text }}>作品一覧へ戻る</Text>
